@@ -120,6 +120,9 @@ const char * llama_version(void) {
 }
 
 void llama_backend_init(void) {
+ //
+ // This call does nothing in Linux:
+ //
     ggml_time_init();
 
     // needed to initialize f16 tables
