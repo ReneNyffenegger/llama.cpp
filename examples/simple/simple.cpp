@@ -234,6 +234,8 @@ int main(int argc, char ** argv) {
     const auto t_main_start = ggml_time_us();
     int n_decode = 0;
     llama_token new_token_id;
+ // Keep generated text separate from diagnostic output.
+    std::string generated_text;
 
     for (int n_pos = 0; n_pos + nof_tokens_cur_batch < nof_tokens + n_predict; ) {
         // evaluate the current batch with the transformer model
@@ -259,9 +261,8 @@ int main(int argc, char ** argv) {
                 fprintf(stderr, "%s: error: failed to convert token to piece\n", __func__);
                 return 1;
             }
-            std::string s(buf, n);
-            printf("%s", s.c_str());
-            fflush(stdout);
+         // Collect each piece until generation is complete.
+            generated_text.append(buf, n);
 
             // prepare the next batch with the sampled token
             batch_set_tokens(batch, &new_token_id, 1, n_pos);
@@ -270,8 +271,6 @@ int main(int argc, char ** argv) {
             n_decode += 1;
         }
     }
-
-    printf("\n");
 
     const auto t_main_end = ggml_time_us();
 
@@ -287,6 +286,9 @@ int main(int argc, char ** argv) {
     llama_sampler_free(smpl);
     llama_free(ctx);
     llama_model_free(model);
+
+ // Print the generated text after all processing and cleanup.
+    printf("%s\n", generated_text.c_str());
 
     return 0;
 }
