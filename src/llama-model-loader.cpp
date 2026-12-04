@@ -548,12 +548,15 @@ llama_model_loader::llama_model_loader(
         const llama_model_kv_override * param_overrides_p,
         const llama_model_tensor_buft_override * param_tensor_buft_overrides_p)
         : metadata(meta), set_tensor_data(set_tensor_data), set_tensor_data_ud(set_tensor_data_ud) {
+
+    printf("      tq84 llama_model_loader::llama_model_loader " __FILE__ "\n");
     int trace = 0;
     if (getenv("LLAMA_TRACE")) {
         trace = atoi(getenv("LLAMA_TRACE"));
     }
 
     if (param_overrides_p != nullptr) {
+        printf("       param_overrides_p != nullptr\n");
         for (const struct llama_model_kv_override * p = param_overrides_p; p->key[0] != 0; p++) {
             kv_overrides.insert({std::string(p->key), *p});
         }
@@ -565,6 +568,7 @@ llama_model_loader::llama_model_loader(
     this->use_direct_io = load_mode == LLAMA_LOAD_MODE_DIRECT_IO;
 
     if (!fname.empty()) {
+        printf("       fname = %s\n", fname.c_str());
         // Load the main GGUF
         struct ggml_context * ctx = NULL;
         struct gguf_init_params params = {

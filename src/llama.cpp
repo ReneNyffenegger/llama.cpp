@@ -121,7 +121,7 @@ const char * llama_version(void) {
 
 void llama_backend_init(void) {
  //
- // This call does nothing in Linux:
+ // tq84: ggml_time_init() does nothing in Linux:
  //
     ggml_time_init();
 
@@ -318,6 +318,9 @@ static bool llama_prepare_model_devices(const llama_model_params & params, llama
 // Returns 0 on success, -1 on error, and -2 on cancellation via llama_progress_callback
 static std::pair<int, llama_model *> llama_model_load(struct gguf_context * metadata, llama_model_set_tensor_data_t set_tensor_data, void * set_tensor_data_ud,
         const std::string & fname, std::vector<std::string> & splits, FILE * file, llama_model_params & params) {
+
+    printf("    tq84 llama_model_load " __FILE__ "\n");
+
     try {
         llama_model_loader ml(metadata, set_tensor_data, set_tensor_data_ud, fname, splits, file, params.load_mode,
             params.check_tensors, params.no_alloc, params.load_mtp, params.kv_overrides, params.tensor_buft_overrides);
@@ -388,14 +391,18 @@ static struct llama_model * llama_model_load_from_file_impl(
         FILE * file,
         struct llama_model_params params) {
     {
+        printf("  tq84 " __FILE__ " llama_model_load_from_file_impl\n");
         int n_sources_defined = 0;
         if (metadata != nullptr) {
+            printf("   metadata != nullptr\n");
             n_sources_defined++;
         }
         if (!path_model.empty()) {
+            printf("   path_model not empty\n");
             n_sources_defined++;
         }
         if (file != nullptr) {
+            printf("   file != nullptr\n");
             n_sources_defined++;
         }
         if (n_sources_defined != 1) {
@@ -405,6 +412,11 @@ static struct llama_model * llama_model_load_from_file_impl(
     }
     // TODO: remove
     ggml_time_init();
+
+    if (params.vocab_only) {
+        printf("   params.vocab_only\n");
+    }
+    printf("   ggml_backend_reg_count = %ld\n", ggml_backend_reg_count());
 
     if (!params.vocab_only && ggml_backend_reg_count() == 0) {
         LLAMA_LOG_ERROR("%s: no backends are loaded. hint: use ggml_backend_load() or ggml_backend_load_all() to load a backend before calling this function\n", __func__);

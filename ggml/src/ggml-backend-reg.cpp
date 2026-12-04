@@ -118,15 +118,19 @@ struct ggml_backend_registry {
 
     ggml_backend_registry() {
 #ifdef GGML_USE_CUDA
+        printf("    tq84 " __FILE__ " ggml_backend_registry, USE CUDA\n");
         register_backend(ggml_backend_cuda_reg());
 #endif
 #ifdef GGML_USE_METAL
+        printf("    tq84 " __FILE__ " ggml_backend_registry, USE METAL\n");
         register_backend(ggml_backend_metal_reg());
 #endif
 #ifdef GGML_USE_SYCL
+        printf("    tq84 " __FILE__ " ggml_backend_registry, USE SYCL\n");
         register_backend(ggml_backend_sycl_reg());
 #endif
 #ifdef GGML_USE_VULKAN
+        printf("    tq84 " __FILE__ " ggml_backend_registry, USE VULKAN\n");
     // Add runtime disable check
     if (getenv("GGML_DISABLE_VULKAN") == nullptr) {
         register_backend(ggml_backend_vk_reg());
@@ -135,16 +139,20 @@ struct ggml_backend_registry {
     }
 #endif
 #ifdef GGML_USE_WEBGPU
+        printf("    tq84 " __FILE__ " ggml_backend_registry, USE WEBGPU\n");
         register_backend(ggml_backend_webgpu_reg());
 #endif
 #ifdef GGML_USE_ZDNN
+        printf("    tq84 " __FILE__ " ggml_backend_registry, USE ZDNN\n");
         register_backend(ggml_backend_zdnn_reg());
 #endif
 #ifdef GGML_USE_VIRTGPU_FRONTEND
+        printf("    tq84 " __FILE__ " ggml_backend_registry, USE VIRTGPU FRONTEND\n");
         register_backend(ggml_backend_virtgpu_reg());
 #endif
 
 #ifdef GGML_USE_OPENCL
+        printf("    tq84 " __FILE__ " ggml_backend_registry, USE OPENCL\n");
         register_backend(ggml_backend_opencl_reg());
 #endif
 #ifdef GGML_USE_ZENDNN
@@ -169,6 +177,7 @@ struct ggml_backend_registry {
         register_backend(ggml_backend_et_reg());
 #endif
 #ifdef GGML_USE_CPU
+        printf("    tq84 " __FILE__ " ggml_backend_registry, USE CPU\n");
         register_backend(ggml_backend_cpu_reg());
 #endif
     }

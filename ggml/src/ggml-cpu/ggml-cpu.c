@@ -4020,6 +4020,7 @@ int ggml_cpu_has_sme2(void) {
 }
 
 void ggml_cpu_init(void) {
+// printf("TQ84: ggml_cpu_init\n");
     // needed to initialize ggml_time
     {
         struct ggml_init_params params = { 0, NULL, false };

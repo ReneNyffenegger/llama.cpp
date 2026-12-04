@@ -440,6 +440,7 @@ bool gguf_read_emplace_helper(const struct gguf_reader & gr, std::vector<struct 
 }
 
 static struct gguf_context * gguf_init_from_reader(const struct gguf_reader & gr, struct gguf_init_params params) {
+    printf("          tq84 gguf_init_from_reader " __FILE__ "\n");
     struct gguf_context * ctx = new gguf_context;
 
     bool ok = true;
@@ -951,6 +952,7 @@ static size_t gguf_file_reader_callback(void * userdata, void * output, uint64_t
 }
 
 struct gguf_context * gguf_init_from_file_ptr(FILE * file, struct gguf_init_params params) {
+    printf("        tq84 gguf_init_from_file " __FILE__ "\n");
     if (!file) {
         return nullptr;
     }
