@@ -18,8 +18,11 @@
 
 // #include "../../src/llama-vocab.h" // In order to call vocab->type_name()) etc.
 
-static void batch_set_tokens(llama_batch_ext * batch, const llama_token * tokens, int32_t n_tokens, llama_pos pos_0) {
-// fill the batch with tokens at consecutive positions starting from pos_0, output logits only for the last one
+static void batch_set_tokens(llama_batch_ext *batch, const llama_token *tokens, int32_t n_tokens, llama_pos pos_0) {
+
+// fill the batch with tokens at consecutive positions starting from pos_0,
+// output logits only for the last one
+
    llama_batch_ext_clear(batch);
    for (int32_t i = 0; i < n_tokens; ++i) {
       const int32_t idx = llama_batch_ext_add_token(batch, 0, tokens[i]);
@@ -163,7 +166,7 @@ int main() {
     print_tokens(prompt_tokens, vocab);
 
  // prepare a batch for the prompt
-    llama_batch_ext * batch = llama_batch_ext_init(ctx);
+    llama_batch_ext *batch = llama_batch_ext_init(ctx);
     int nof_tokens_cur_batch = nof_tokens; // number of tokens in the current batch
 
     batch_set_tokens(batch, prompt_tokens.data(), nof_tokens, 0);
@@ -194,7 +197,7 @@ int main() {
 
     const auto t_main_start = ggml_time_us();
     int n_decode = 0;
-    llama_token new_token_id;
+
  // Keep generated text separate from diagnostic output.
     std::string generated_text;
 
@@ -208,30 +211,30 @@ int main() {
 
         n_pos += nof_tokens_cur_batch;
 
-        // sample the next token
-        {
-            new_token_id = llama_sampler_sample(smpl, ctx, -1);
+//      {
+     // sample the next token
+        llama_token new_token_id = llama_sampler_sample(smpl, ctx, -1);
 
-            // is it an end of generation?
-            if (llama_vocab_is_eog(vocab, new_token_id)) {
-                break;
-            }
-
-            char buf[128];
-            int n = llama_token_to_piece(vocab, new_token_id, buf, sizeof(buf), 0, true);
-            if (n < 0) {
-                fprintf(stderr, "%s: error: failed to convert token to piece\n", __func__);
-                return 1;
-            }
-         // Collect each piece until generation is complete.
-            generated_text.append(buf, n);
-
-            // prepare the next batch with the sampled token
-            batch_set_tokens(batch, &new_token_id, 1, n_pos);
-            nof_tokens_cur_batch = 1;
-
-            n_decode += 1;
+        if (llama_vocab_is_eog(vocab, new_token_id)) {
+        // End of a generation
+           break;
         }
+
+        char buf[128];
+        int n = llama_token_to_piece(vocab, new_token_id, buf, sizeof(buf), 0, true);
+        if (n < 0) {
+            fprintf(stderr, "%s: error: failed to convert token to piece\n", __func__);
+            return 1;
+        }
+     // Collect each piece until generation is complete.
+        generated_text.append(buf, n);
+
+     // prepare the next batch with the sampled token
+        batch_set_tokens(batch, &new_token_id, 1, n_pos);
+        nof_tokens_cur_batch = 1;
+
+        n_decode += 1;
+ //     }
     }
 
     const auto t_main_end = ggml_time_us();
