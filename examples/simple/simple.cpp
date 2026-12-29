@@ -1,3 +1,7 @@
+//
+// After compiling, run with
+//   ./build/bin/llama-simple
+//
 #include "llama.h"
 #include <clocale>
 #include <cstdio>
@@ -5,111 +9,72 @@
 #include <string>
 #include <vector>
 
-#include "../../src/llama-vocab.h" // In order to call vocab->type_name())
+#include "../../src/llama-vocab.h" // In order to call vocab->type_name()) etc.
 
-// fill the batch with tokens at consecutive positions starting from pos_0, output logits only for the last one
 static void batch_set_tokens(llama_batch_ext * batch, const llama_token * tokens, int32_t n_tokens, llama_pos pos_0) {
-    llama_batch_ext_clear(batch);
-    for (int32_t i = 0; i < n_tokens; ++i) {
-        const int32_t idx = llama_batch_ext_add_token(batch, 0, tokens[i]);
-        const llama_pos pos = pos_0 + i;
-        llama_batch_ext_set_pos(batch, idx, &pos);
-    }
-    llama_batch_ext_set_output_logits(batch, n_tokens - 1, true);
+// fill the batch with tokens at consecutive positions starting from pos_0, output logits only for the last one
+   llama_batch_ext_clear(batch);
+   for (int32_t i = 0; i < n_tokens; ++i) {
+      const int32_t idx = llama_batch_ext_add_token(batch, 0, tokens[i]);
+      const llama_pos pos = pos_0 + i;
+      llama_batch_ext_set_pos(batch, idx, &pos);
+   }
+   llama_batch_ext_set_output_logits(batch, n_tokens - 1, true);
 }
 
-static void print_usage(int, char ** argv) {
-    printf("\nexample usage:\n");
-    printf("\n    %s -m model.gguf [-n n_predict] [-ngl n_gpu_layers] [prompt]\n", argv[0]);
-    printf("\n");
+static void print_tokens(std::vector<llama_token> const& prompt_tokens, const llama_vocab *vocab) {
+   for (llama_token token_id : prompt_tokens) {
+      char buf[128];
+
+      int token_text_len = llama_token_to_piece( // Calls vocab->token_to_piece under the hood
+         vocab,
+         token_id,
+         buf,
+         sizeof(buf),
+         0,
+         true
+      );
+
+#if 0
+      if (token_text_len < 0) {
+          fprintf(stderr, "%s: error: failed to convert token to piece\n", __func__);
+          std::exit(1);
+      }
+#endif
+
+//    printf("  token_id = %d: \n", token_id, token_text_len);
+      std::string s(buf, token_text_len);
+      printf("token: %6d (%s)\n", token_id, s.c_str());
+   }
 }
 
-int main(int argc, char ** argv) {
+
+int main() {
+//  Is this needed?
 //  std::setlocale(LC_NUMERIC, "C");
 
-    // path to the model gguf file
-//  std::string model_path;
     std::string model_path = "models/Llama-2-7B-Q4_0.gguf";
-    // prompt to generate text from
-//  std::string prompt = "Hello my name is";
-    std::string prompt = "Apple, Banana, Cherry, Date, ";
-    // number of layers to offload to the GPU
-//  int ngl = 99;
-    // number of tokens to predict
-    int n_predict = 32;
+    std::string prompt     = "Apple, Banana, Cherry, Date, ";
 
-    // parse command line arguments
-
-//  {
-//      int i = 1;
-//      for (; i < argc; i++) {
-//          if (strcmp(argv[i], "-m") == 0) {
-//              if (i + 1 < argc) {
-//                  model_path = argv[++i];
-//              } else {
-//                  print_usage(argc, argv);
-//                  return 1;
-//              }
-//          }
-//          else if (strcmp(argv[i], "-n") == 0) {
-//              if (i + 1 < argc) {
-//                  try {
-//                      n_predict = std::stoi(argv[++i]);
-//                  } catch (...) {
-//                      print_usage(argc, argv);
-//                      return 1;
-//                  }
-//              } else {
-//                  print_usage(argc, argv);
-//                  return 1;
-//              }
-//          } /* else if (strcmp(argv[i], "-ngl") == 0) {
-//              if (i + 1 < argc) {
-//                  try {
-//                      ngl = std::stoi(argv[++i]);
-//                  } catch (...) {
-//                      print_usage(argc, argv);
-//                      return 1;
-//                  }
-//              } else {
-//                  print_usage(argc, argv);
-//                  return 1;
-//              }
-//          } */ else {
-//              // prompt starts here
-//              break;
-//          }
-//      }
-//      if (model_path.empty()) {
-//          print_usage(argc, argv);
-//          return 1;
-//      }
-//      if (i < argc) {
-//          prompt = argv[i++];
-//          for (; i < argc; i++) {
-//              prompt += " ";
-//              prompt += argv[i];
-//          }
-//      }
-//  }
 
  // tq84: Do not print log messages: ---------------------------------------------------
-    llama_log_set([](ggml_log_level level, const char * /*text*/, void *) {
-        if (level != GGML_LOG_LEVEL_DEBUG) {
-         // fputs(text, stderr);
-        }
-    }, nullptr);
+    bool do_not_print_log_messages = true;
+    if (do_not_print_log_messages) {
+       llama_log_set([](ggml_log_level level, const char * /*text*/, void *) {
+           if (level != GGML_LOG_LEVEL_DEBUG) {
+            // fputs(text, stderr);
+           }
+       }, nullptr);
+    }
  // ------------------------------------------------------------------------------
 
  // tq84: Is this needed?
  // llama_backend_init();
  // printf("TQ84: after llama_backend_init\n");
 
-    // initialize the model
-
+ // initialize the model
     llama_model_params model_params = llama_model_default_params();
-//  model_params.n_gpu_layers = ngl;
-//  model_params.n_gpu_layers = 99; // number of layers to offload to the GPU
+    model_params.n_gpu_layers = 99; // number of layers to offload to the GPU
 
     llama_model * model = llama_model_load_from_file(model_path.c_str(), model_params);
 
@@ -120,7 +85,9 @@ int main(int argc, char ** argv) {
 
     const llama_vocab * vocab = llama_model_get_vocab(model);
 
-    printf("vocab type: %s\n", vocab->type_name().c_str());
+//  printf("vocab type: %s\n", vocab->type_name().c_str()); // SPM
+    printf("print info\n");
+    printf("==========\n");
     vocab->print_info(); // uses logging (which currently is turned off).
 
     // tokenize the prompt
@@ -140,7 +107,7 @@ int main(int argc, char ** argv) {
 
     printf("TQ84: nof_tokens = %d\n", nof_tokens);
 
-    // allocate space for the tokens and tokenize the prompt
+ // allocate space for the tokens and tokenize the prompt
     std::vector<llama_token> prompt_tokens(nof_tokens);
     if (llama_tokenize(
         vocab, prompt.c_str(),
@@ -154,18 +121,21 @@ int main(int argc, char ** argv) {
         return 1;
     }
 
-    // initialize the context
-
+ // initialize the context
     llama_context_params ctx_params = llama_context_default_params();
-    // n_ctx is the context size
+
+    int n_predict = 32;
+ // n_ctx is the context size
+ // number of tokens to predict
     ctx_params.n_ctx = nof_tokens + n_predict - 1;
-    // n_batch is the maximum number of tokens that can be processed in a single call to llama_decode
+
+ // n_batch is the maximum number of tokens that can be processed in a single call to llama_decode
     ctx_params.n_batch = nof_tokens;
-    // enable performance counters
+
+ // enable performance counters
     ctx_params.no_perf = false;
 
     llama_context * ctx = llama_init_from_model(model, ctx_params);
-
     if (ctx == NULL) {
         fprintf(stderr , "%s: error: failed to create the llama_context\n" , __func__);
         return 1;
@@ -180,31 +150,11 @@ int main(int argc, char ** argv) {
 
     llama_sampler_chain_add(smpl, llama_sampler_init_greedy());
 
- // Print the prompt token-by-token
- // This loop is for information and not necessary for inference.
-    for (llama_token token_id : prompt_tokens) {
-        char buf[128];
+ // Print the prompt token-by-token for information. It is
+ //  not necessary for inference.
+    print_tokens(prompt_tokens, vocab);
 
-        int token_text_len = llama_token_to_piece( // Calls vocab->token_to_piece under the hood
-           vocab,
-           token_id,
-           buf,
-           sizeof(buf),
-           0,
-           true
-        );
-
-        if (token_text_len < 0) {
-            fprintf(stderr, "%s: error: failed to convert token to piece\n", __func__);
-            return 1;
-        }
-//      printf("  token_id = %d: \n", token_id, token_text_len);
-        std::string s(buf, token_text_len);
-        printf("token: %6d (%s)\n", token_id, s.c_str());
-    }
-
-    // prepare a batch for the prompt
-
+ // prepare a batch for the prompt
     llama_batch_ext * batch = llama_batch_ext_init(ctx);
     int nof_tokens_cur_batch = nof_tokens; // number of tokens in the current batch
 
