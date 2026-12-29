@@ -1,5 +1,12 @@
 //
-// After compiling, run with
+// Compile and link with
+//   cd build/examples/simple
+//   /usr/bin/c++ -DGGML_BACKEND_SHARED -DGGML_SHARED -DGGML_USE_CPU -DGGML_USE_CUDA -DLLAMA_SHARED -I/home/rene/github/dev/LLM/llama.cpp/rene/src/../include -I/home/rene/github/dev/LLM/llama.cpp/rene/ggml/src/../include -O3 -DNDEBUG -Wmissing-declarations -Wmissing-noreturn -Wall -Wextra -Wpedantic -Wcast-qual -Wno-unused-function -Wno-array-bounds -Wextra-semi -o CMakeFiles/llama-simple.dir/simple.cpp.o -c /home/rene/github/dev/LLM/llama.cpp/rene/examples/simple/simple.cpp
+//   /usr/bin/c++ -O3 -DNDEBUG "CMakeFiles/llama-simple.dir/simple.cpp.o" -o ../../bin/llama-simple  -Wl,-rpath,/home/rene/github/dev/LLM/llama.cpp/rene/build/bin: ../../bin/libllama.so.1.2.0 ../../bin/libggml.so.1.3.0 ../../bin/libggml-cpu.so.1.3.0 ../../bin/libggml-cuda.so.1.3.0 ../../bin/libggml-base.so.1.3.0 
+//   cd -
+//
+//
+// After linking, run with
 //   ./build/bin/llama-simple
 //
 #include "llama.h"
@@ -9,7 +16,7 @@
 #include <string>
 #include <vector>
 
-#include "../../src/llama-vocab.h" // In order to call vocab->type_name()) etc.
+// #include "../../src/llama-vocab.h" // In order to call vocab->type_name()) etc.
 
 static void batch_set_tokens(llama_batch_ext * batch, const llama_token * tokens, int32_t n_tokens, llama_pos pos_0) {
 // fill the batch with tokens at consecutive positions starting from pos_0, output logits only for the last one
@@ -84,10 +91,12 @@ int main() {
 
     const llama_vocab * vocab = llama_model_get_vocab(model);
 
+/*
 //  printf("vocab type: %s\n", vocab->type_name().c_str()); // SPM
     printf("print info\n");
     printf("==========\n");
     vocab->print_info(); // uses logging (which currently is turned off).
+*/
 
     // tokenize the prompt
 
