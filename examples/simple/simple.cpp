@@ -48,25 +48,24 @@ static void print_tokens(std::vector<llama_token> const& prompt_tokens, const ll
    }
 }
 
+static void do_not_print_log_messages() {
+   llama_log_set([](ggml_log_level level, const char * /*text*/, void *) {
+       if (level != GGML_LOG_LEVEL_DEBUG) {
+        // fputs(text, stderr);
+       }
+   }, nullptr);
+}
+
 
 int main() {
 //  Is this needed?
 //  std::setlocale(LC_NUMERIC, "C");
 
+    do_not_print_log_messages();
+
     std::string model_path = "models/Llama-2-7B-Q4_0.gguf";
     std::string prompt     = "Apple, Banana, Cherry, Date, ";
 
-
- // tq84: Do not print log messages: ---------------------------------------------------
-    bool do_not_print_log_messages = true;
-    if (do_not_print_log_messages) {
-       llama_log_set([](ggml_log_level level, const char * /*text*/, void *) {
-           if (level != GGML_LOG_LEVEL_DEBUG) {
-            // fputs(text, stderr);
-           }
-       }, nullptr);
-    }
- // ------------------------------------------------------------------------------
 
  // tq84: Is this needed?
  // llama_backend_init();
