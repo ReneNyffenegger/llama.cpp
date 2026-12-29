@@ -168,9 +168,11 @@ int main() {
 
     batch_set_tokens(batch, prompt_tokens.data(), nof_tokens, 0);
 
+#if 0 // This loop is not necessary because we know that Llama-2-7B-Q4_0 has no encoder.
+
     if (llama_model_has_encoder(model)) {
         printf("TQ84 llama_model_has_encoder\n");
-        if (llama_process(ctx, LLAMA_PROCESS_TYPE_ENCODE, batch)) {
+       if (llama_process(ctx, LLAMA_PROCESS_TYPE_ENCODE, batch)) {
             fprintf(stderr, "%s : failed to eval\n", __func__);
             return 1;
         }
@@ -186,8 +188,9 @@ int main() {
     else {
         printf("TQ84 NOT llama_model_has_encoder\n");
     }
+#endif
 
-    // main loop
+ // main loop
 
     const auto t_main_start = ggml_time_us();
     int n_decode = 0;
@@ -196,7 +199,8 @@ int main() {
     std::string generated_text;
 
     for (int n_pos = 0; n_pos + nof_tokens_cur_batch < nof_tokens + n_predict; ) {
-        // evaluate the current batch with the transformer model
+
+     // evaluate the current batch with the transformer model
         if (llama_process(ctx, LLAMA_PROCESS_TYPE_DECODE, batch)) {
             fprintf(stderr, "%s : failed to eval, return code %d\n", __func__, 1);
             return 1;
